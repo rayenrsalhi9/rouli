@@ -9,6 +9,11 @@ import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/reac
 import { HomePage } from './pages/HomePage';
 import { BikesCatalogPage } from './pages/BikesCatalogPage';
 import { BikeDetailPage } from './pages/BikeDetailPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { useViewTransitionActive } from './lib/viewTransition';
 
 // The catalog and bike detail stay in the initial chunk: shared-element
@@ -29,6 +34,9 @@ function resolveTitle(pathname: string, search: string): string {
     return `Nos véhicules — ${SITE} Monastir`;
   }
   if (pathname === '/agences') return `Nos agences — ${SITE} Monastir`;
+  if (pathname === '/login') return `Connexion — ${SITE}`;
+  if (pathname === '/register') return `Créer un compte — ${SITE}`;
+  if (pathname === '/profile') return `Mon profil — ${SITE}`;
   if (/^\/vehicules\/[^/]+$/.test(pathname)) return `Détails du véhicule — ${SITE} Monastir`;
   if (/^\/agences\/[^/]+$/.test(pathname)) return `Détails de l’agence — ${SITE} Monastir`;
 
@@ -153,6 +161,16 @@ const RoutePage: React.FC<{
         <Route path="/vehicules/:bikeId" element={<BikeDetailPage />} />
         <Route path="/agences" element={<AgenciesPage />} />
         <Route path="/agences/:agencyId" element={<AgencyDetailPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
@@ -160,21 +178,30 @@ const RoutePage: React.FC<{
   );
 }
 
+/** Holds the routes back while the session is restored from the refresh token. */
+const AppRoutes = () => {
+  const { isLoading } = useAuth();
+  if (isLoading) return <RouteFallback />;
+  return <AnimatedRoutes />;
+};
+
 export default function App() {
   return (
     <BrowserRouter>
-      <MotionConfig reducedMotion="user">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-brand-on"
-        >
-          Aller au contenu principal
-        </a>
-        <ScrollManager />
-        <DocumentTitle />
-        <RouteAnnouncer />
-        <AnimatedRoutes />
-      </MotionConfig>
+      <AuthProvider>
+        <MotionConfig reducedMotion="user">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-brand-on"
+          >
+            Aller au contenu principal
+          </a>
+          <ScrollManager />
+          <DocumentTitle />
+          <RouteAnnouncer />
+          <AppRoutes />
+        </MotionConfig>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
