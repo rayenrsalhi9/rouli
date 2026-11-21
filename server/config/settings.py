@@ -139,12 +139,15 @@ MAILERS = {
 }
 
 # --- CORS: which frontends may call this API (Vite uses 5173 by default)
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
+CORS_ALLOWED_ORIGINS = env.list(
+    "DJANGO_CORS_ALLOWED_ORIGINS",
+    default=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ], # type: ignore
+)
 
 # --- Django REST Framework
 REST_FRAMEWORK = {

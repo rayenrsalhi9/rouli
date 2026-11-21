@@ -20,6 +20,9 @@ class VehicleAdmin(admin.ModelAdmin):
         "total_units",
         "is_active",
     )
+    list_display_links = ("name",)
+    list_editable = ("total_units", "is_active")
+    list_per_page = 25
     list_filter = ("vehicle_type", "category", "agency", "is_active")
     search_fields = ("name", "tag")
     prepopulated_fields = {"slug": ("name",)}  # noqa: RUF012
