@@ -1,16 +1,34 @@
 import re
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
+from unittest.mock import patch
 
+from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APITestCase
+
 from vehicles.models import Vehicle
 
+from .admin import ReservationAdmin
 from .models import Reservation
 
 User = get_user_model()
+
+
+def make_reservation(user, vehicle, start, days, status, code):
+    return Reservation.objects.create(
+        coupon_code=code,
+        user=user,
+        vehicle=vehicle,
+        agency=vehicle.agency,
+        start_date=start,
+        end_date=start + timedelta(days=days),
+        days=days,
+        total_dt=vehicle.price_per_day_dt * days,
+        status=status,
+    )
 
 
 class ReservationApiTests(APITestCase):
@@ -101,7 +119,7 @@ class ReservationApiTests(APITestCase):
         self.assertEqual(self.book().status_code, 201)
         response = self.book(user=self.other_user)
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(Reservation.objects.count(), 1)
+        self.assertEqual(Reservation.objects.filter(user=self.user).count(), 1)
 
     def test_adjacent_bookings_do_not_conflict_but_overlapping_do(self):
         Vehicle.objects.filter(pk=self.vehicle.pk).update(total_units=1)
@@ -187,3 +205,242 @@ class ReservationApiTests(APITestCase):
         Vehicle.objects.filter(pk=vehicle.pk).update(total_units=6)
         codes = [self.book().data["code"] for _ in range(5)] # type: ignore
         self.assertEqual(len(set(codes)), 5)
+
+
+class ProfileReservationApiTests(APITestCase):
+    def setUp(self):
+        call_command("seed_demo", verbosity=0)
+        self.user = User.objects.create_user(
+            username="profileuser", email="profile@example.com", password="secret123"
+        )
+        self.other_user = User.objects.create_user(
+            username="otherprofile",
+            email="otherprofile@example.com",
+            password="secret123",
+        )
+        self.cowboy = Vehicle.objects.get(slug="cowboy-4-st")
+        self.trek = Vehicle.objects.get(slug="trek-verve-plus-3-lowstep")
+        self.scooter = Vehicle.objects.get(slug="segway-ninebot-max-g2")
+        self.start = date(2026, 11, 25)
+        self.client.force_authenticate(user=self.user) # type: ignore
+
+    def test_profile_endpoints_require_authentication(self):
+        self.client.force_authenticate(user=None) # type: ignore
+        for path in (
+            "/api/me/reservations/",
+            "/api/me/coupons/",
+            "/api/me/stats/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 401)
+
+    def test_my_reservations_are_newest_first_and_exclude_other_users(self):
+        reservations = [
+            make_reservation(
+                self.user, self.cowboy, self.start, 1, Reservation.Status.PENDING, "MY01"
+            ),
+            make_reservation(
+                self.user,
+                self.trek,
+                self.start + timedelta(days=1),
+                1,
+                Reservation.Status.COMPLETED,
+                "MY02",
+            ),
+            make_reservation(
+                self.user,
+                self.scooter,
+                self.start + timedelta(days=2),
+                1,
+                Reservation.Status.CANCELLED,
+                "MY03",
+            ),
+        ]
+        make_reservation(
+            self.other_user,
+            self.cowboy,
+            self.start,
+            1,
+            Reservation.Status.PENDING,
+            "OTHER01",
+        )
+        for index, reservation in enumerate(reservations):
+            Reservation.objects.filter(pk=reservation.pk).update(
+                created_at=timezone.now() + timedelta(seconds=index)
+            )
+
+        response = self.client.get("/api/me/reservations/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["code"] for item in response.data], ["MY03", "MY02", "MY01"] # type: ignore
+        )
+
+    def test_my_coupons_include_only_pending_and_active_in_start_order(self):
+        make_reservation(
+            self.user,
+            self.cowboy,
+            self.start + timedelta(days=4),
+            1,
+            Reservation.Status.PENDING,
+            "PENDING",
+        )
+        make_reservation(
+            self.user,
+            self.trek,
+            self.start + timedelta(days=1),
+            1,
+            Reservation.Status.ACTIVE,
+            "ACTIVE",
+        )
+        make_reservation(
+            self.user,
+            self.scooter,
+            self.start,
+            1,
+            Reservation.Status.COMPLETED,
+            "COMPLETED",
+        )
+        make_reservation(
+            self.user,
+            self.cowboy,
+            self.start + timedelta(days=2),
+            1,
+            Reservation.Status.CANCELLED,
+            "CANCELLED",
+        )
+        make_reservation(
+            self.other_user,
+            self.cowboy,
+            self.start,
+            1,
+            Reservation.Status.PENDING,
+            "OTHER02",
+        )
+
+        response = self.client.get("/api/me/coupons/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["code"] for item in response.data], ["ACTIVE", "PENDING"] # type: ignore
+        )
+
+    def test_stats_aggregate_completed_reservations_with_exact_response_keys(self):
+        make_reservation(
+            self.user,
+            self.cowboy,
+            self.start,
+            3,
+            Reservation.Status.COMPLETED,
+            "DONE01",
+        )
+        make_reservation(
+            self.user,
+            self.trek,
+            self.start + timedelta(days=3),
+            2,
+            Reservation.Status.COMPLETED,
+            "DONE02",
+        )
+        make_reservation(
+            self.user,
+            self.scooter,
+            self.start,
+            4,
+            Reservation.Status.CANCELLED,
+            "CANCEL02",
+        )
+        make_reservation(
+            self.user,
+            self.cowboy,
+            self.start,
+            1,
+            Reservation.Status.PENDING,
+            "PENDING02",
+        )
+
+        response = self.client.get("/api/me/stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            set(response.data),
+            {"rides", "total_days", "total_dt", "co2_saved_kg"}, # type: ignore
+        )
+        self.assertEqual(response.data["rides"], 2) # type: ignore
+        self.assertEqual(response.data["total_days"], 5) # type: ignore
+        self.assertEqual(response.data["total_dt"], 126.0) # type: ignore
+        self.assertEqual(response.data["co2_saved_kg"], 23) # type: ignore
+
+    def test_stats_without_reservations_return_zero_values(self):
+        response = self.client.get("/api/me/stats/")
+        self.assertEqual(
+            response.data,
+            {"rides": 0, "total_days": 0, "total_dt": 0.0, "co2_saved_kg": 0}, # type: ignore
+        )
+
+    def test_seed_demo_adds_idempotent_demo_history_and_expected_stats(self):
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_demo", verbosity=0)
+        demo_user = User.objects.get(email="demo@rouli.tn")
+        self.client.force_authenticate(user=demo_user) # type: ignore
+
+        response = self.client.get("/api/me/stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data,
+            {"rides": 3, "total_days": 6, "total_dt": 144.0, "co2_saved_kg": 28}, # type: ignore
+        )
+        self.assertEqual(Reservation.objects.filter(user=demo_user).count(), 4)
+
+    def test_my_reservations_use_one_query(self):
+        for index in range(3):
+            make_reservation(
+                self.user,
+                self.cowboy,
+                self.start + timedelta(days=index),
+                1,
+                Reservation.Status.PENDING,
+                f"QUERY{index}",
+            )
+
+        with self.assertNumQueries(1):
+            response = self.client.get("/api/me/reservations/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 3) # type: ignore
+
+    def test_admin_actions_only_advance_pending_and_active_reservations(self):
+        reservations = [
+            make_reservation(self.user, self.cowboy, self.start, 1, status, code)
+            for status, code in (
+                (Reservation.Status.PENDING, "ADMIN01"),
+                (Reservation.Status.ACTIVE, "ADMIN02"),
+                (Reservation.Status.COMPLETED, "ADMIN03"),
+                (Reservation.Status.CANCELLED, "ADMIN04"),
+            )
+        ]
+        queryset = Reservation.objects.filter(
+            pk__in=[reservation.pk for reservation in reservations]
+        )
+        reservation_admin = ReservationAdmin(Reservation, AdminSite())
+
+        with patch.object(reservation_admin, "message_user") as message_user:
+            reservation_admin.mark_as_active(None, queryset)
+        message_user.assert_called_once()
+        for reservation in reservations:
+            reservation.refresh_from_db()
+        self.assertEqual(reservations[0].status, Reservation.Status.ACTIVE)
+        self.assertEqual(reservations[1].status, Reservation.Status.ACTIVE)
+        self.assertEqual(reservations[2].status, Reservation.Status.COMPLETED)
+        self.assertEqual(reservations[3].status, Reservation.Status.CANCELLED)
+
+        with patch.object(reservation_admin, "message_user") as message_user:
+            reservation_admin.mark_as_completed(None, queryset)
+        message_user.assert_called_once()
+        for reservation in reservations:
+            reservation.refresh_from_db()
+        self.assertEqual(reservations[0].status, Reservation.Status.COMPLETED)
+        self.assertEqual(reservations[1].status, Reservation.Status.COMPLETED)
+        self.assertEqual(reservations[2].status, Reservation.Status.COMPLETED)
+        self.assertEqual(reservations[3].status, Reservation.Status.CANCELLED)
