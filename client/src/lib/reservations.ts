@@ -1,4 +1,8 @@
-import type { CreateReservationRequest, Reservation } from '../types'
+import type {
+  CreateReservationRequest,
+  Reservation,
+  ReservationStats,
+} from '../types'
 import { request } from './api'
 
 const SAVED_RESERVATION_IDS_KEY = 'rouli.reservation-ids'
@@ -26,6 +30,18 @@ export function cancelReservation(id: string): Promise<Reservation> {
     `/reservations/${encodeURIComponent(id)}/cancel/`,
     { method: 'PATCH' },
   )
+}
+
+export function getMyStats(signal?: AbortSignal): Promise<ReservationStats> {
+  return request<ReservationStats>('/me/stats/', { signal })
+}
+
+export function getMyCoupons(signal?: AbortSignal): Promise<Reservation[]> {
+  return request<Reservation[]>('/me/coupons/', { signal })
+}
+
+export function getMyReservations(signal?: AbortSignal): Promise<Reservation[]> {
+  return request<Reservation[]>('/me/reservations/', { signal })
 }
 
 export function getSavedReservationIds(): string[] {

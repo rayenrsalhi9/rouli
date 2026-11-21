@@ -112,4 +112,11 @@ export interface Reservation {
   created_at: string
 }
 
+export interface ReservationStats {
+  rides: number
+  total_days: number
+  total_dt: number
+  co2_saved_kg: number
+}
+
 export type FieldErrors = Record<string, string[]>
