@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BatteryFull, Clock, MapPin, StarSolid, Weight } from 'iconoir-react'
 import { Footer } from '../components/Footer'
 import { Navbar } from '../components/Navbar'
+import { ReservationBookingDialog } from '../components/ReservationBookingDialog'
 import { VehicleCard } from '../components/VehicleCard'
+import { useAuth } from '../context/AuthContext'
 import { ApiError, formatDailyPrice, getErrorMessage, getImageUrl, getRelatedVehicles, getVehicle, vehicleTypeLabel } from '../lib/vehicles'
 import type { Vehicle, VehicleDetail } from '../types'
 
 export function BikeDetailPage() {
   const { bikeId = '' } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
+  const [bookingOpen, setBookingOpen] = useState(false)
   const [retry, setRetry] = useState(0)
   const [result, setResult] = useState<{ slug: string; vehicle?: VehicleDetail; error?: string; status?: number } | null>(null)
   const [related, setRelated] = useState<{ slug: string; vehicles?: Vehicle[]; error?: string } | null>(null)
@@ -43,6 +49,15 @@ export function BikeDetailPage() {
   }, [vehicle])
 
   const relatedResult = related?.slug === vehicle?.slug ? related : null
+  const openBooking = () => {
+    if (!isAuthenticated) {
+      navigate('/login', {
+        state: { from: `${location.pathname}${location.search}` },
+      })
+      return
+    }
+    setBookingOpen(true)
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
@@ -78,6 +93,13 @@ export function BikeDetailPage() {
                   <h1 className="mt-3 break-words font-display text-3xl font-semibold leading-tight text-neutral-900 sm:text-4xl">{vehicle.name}</h1>
                   {vehicle.rating > 0 && <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-neutral-600"><StarSolid aria-hidden="true" className="size-4 text-brand-ink" /> {vehicle.rating}{vehicle.reviews_count > 0 && <span>({vehicle.reviews_count} avis)</span>}</p>}
                   <p className="mt-5 font-display text-2xl font-semibold text-neutral-900">{formatDailyPrice(vehicle.price_per_day_dt)} <span className="font-sans text-sm font-normal text-neutral-500">par jour</span></p>
+                  <button
+                    type="button"
+                    onClick={openBooking}
+                    className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand px-5 text-sm font-bold text-brand-on hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink sm:w-fit"
+                  >
+                    Réserver ce véhicule
+                  </button>
                   {vehicle.description && <p className="mt-5 leading-relaxed text-neutral-600">{vehicle.description}</p>}
                   <ul className="mt-6 flex flex-wrap gap-2 text-sm text-neutral-700">
                     <li className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-2"><BatteryFull aria-hidden="true" className="size-4 text-brand-ink" /> {vehicle.range_km} km</li>
@@ -117,6 +139,12 @@ export function BikeDetailPage() {
                 </div>
               </div>
             </article>
+            {bookingOpen && (
+              <ReservationBookingDialog
+                vehicle={vehicle}
+                onClose={() => setBookingOpen(false)}
+              />
+            )}
             <section className="mt-14" aria-labelledby="related-title" aria-busy={!relatedResult}>
               <div className="mb-6 flex items-end justify-between gap-4">
                 <h2 id="related-title" className="font-display text-2xl font-semibold text-neutral-900">Autres véhicules à découvrir</h2>

@@ -20,6 +20,8 @@ import { useViewTransitionActive } from './lib/viewTransition';
 // navigation needs their images mounted inside the View Transition snapshot.
 const AgenciesPage = lazy(() => import('./pages/AgenciesPage').then((m) => ({ default: m.AgenciesPage })));
 const AgencyDetailPage = lazy(() => import('./pages/AgencyDetailPage').then((m) => ({ default: m.AgencyDetailPage })));
+const ReservationsPage = lazy(() => import('./pages/ReservationsPage').then((m) => ({ default: m.ReservationsPage })));
+const ReservationDetailPage = lazy(() => import('./pages/ReservationDetailPage').then((m) => ({ default: m.ReservationDetailPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 const SITE = 'Rouli';
@@ -37,6 +39,8 @@ function resolveTitle(pathname: string, search: string): string {
   if (pathname === '/login') return `Connexion — ${SITE}`;
   if (pathname === '/register') return `Créer un compte — ${SITE}`;
   if (pathname === '/profile') return `Mon profil — ${SITE}`;
+  if (pathname === '/reservations') return `Mes réservations — ${SITE}`;
+  if (/^\/reservations\/[^/]+$/.test(pathname)) return `Détail de réservation — ${SITE}`;
   if (/^\/vehicules\/[^/]+$/.test(pathname)) return `Détails du véhicule — ${SITE} Monastir`;
   if (/^\/agences\/[^/]+$/.test(pathname)) return `Détails de l’agence — ${SITE} Monastir`;
 
@@ -168,6 +172,22 @@ const RoutePage: React.FC<{
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reservations"
+          element={
+            <ProtectedRoute>
+              <ReservationsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reservations/:reservationId"
+          element={
+            <ProtectedRoute>
+              <ReservationDetailPage />
             </ProtectedRoute>
           }
         />

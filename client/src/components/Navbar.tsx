@@ -249,6 +249,14 @@ export const Navbar: React.FC = () => {
                   >
                     <Link
                       role="menuitem"
+                      to="/reservations"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
+                    >
+                      Mes réservations
+                    </Link>
+                    <Link
+                      role="menuitem"
                       to="/profile"
                       onClick={() => setUserMenuOpen(false)}
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
@@ -378,6 +386,13 @@ export const Navbar: React.FC = () => {
             <div className="pt-2 flex flex-col gap-2">
               {isAuthenticated ? (
                 <>
+                  <Link
+                    to="/reservations"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 border border-neutral-200 text-neutral-800 font-semibold text-sm rounded-full hover:border-neutral-300 hover:text-black transition-colors text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
+                  >
+                    Mes réservations
+                  </Link>
                   <Link
                     to="/profile"
                     onClick={() => setMobileMenuOpen(false)}

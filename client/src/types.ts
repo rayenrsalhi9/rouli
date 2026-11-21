@@ -91,4 +91,25 @@ export interface UpdateProfilePayload {
   address?: string
 }
 
+export interface CreateReservationRequest {
+  vehicle: string
+  start_date: string
+  end_date: string
+}
+
+export type ReservationStatus = 'pending' | 'active' | 'completed' | 'cancelled'
+
+export interface Reservation {
+  id: string
+  code: string
+  vehicle: Pick<Vehicle, 'id' | 'slug' | 'name' | 'image'>
+  agency: AgencySummary
+  start_date: string
+  end_date: string
+  days: number
+  total_dt: number
+  status: ReservationStatus
+  created_at: string
+}
+
 export type FieldErrors = Record<string, string[]>
