@@ -1,9 +1,10 @@
 from decimal import Decimal
 
-from agencies.models import Agency
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from agencies.models import Agency
 from vehicles.models import Category, Vehicle
 
 HOURS = "Lun - Dim : 08h00 - 20h00"
@@ -306,6 +307,19 @@ class Command(BaseCommand):
             defaults["category"] = categories[data["category"]]
             defaults.update(SPECS[data["slug"]])
             Vehicle.objects.update_or_create(slug=data["slug"], defaults=defaults)
+
+        # Demo account only: this password is for local demos, never production.
+        # Never reset the password of an account that already exists.
+        User = get_user_model()
+        demo_user = User.objects.filter(email="demo@rouli.tn").first()
+        username_taken = User.objects.filter(username__iexact="demo").exists()
+        if demo_user is None and not username_taken:
+            demo_user, created = User.objects.get_or_create(
+                email="demo@rouli.tn", defaults={"username": "demo"}
+            )
+            if created:
+                demo_user.set_password("Demo-Rouli-2026")
+                demo_user.save(update_fields=["password"])
 
         self.stdout.write(
             self.style.SUCCESS(
