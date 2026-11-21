@@ -1,7 +1,7 @@
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from './authStorage'
 import type { AuthTokens, FieldErrors } from '../types'
 
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number

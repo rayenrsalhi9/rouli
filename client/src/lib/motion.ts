@@ -1,6 +1,6 @@
 import type { Variants } from "motion/react";
 
-export const motionTokens = {
+const motionTokens = {
   duration: {
     instant: 0.12,
     fast: 0.16,
@@ -28,12 +28,6 @@ export const motionTokens = {
   blur: { subtle: 2, soft: 4, text: 8 },
 } as const;
 
-export const VIEWPORT = {
-  once: true,
-  amount: 0.2,
-  margin: "0px 0px -8% 0px",
-} as const;
-
 export const sectionVariants: Variants = {
   hidden: {},
   visible: {
@@ -52,17 +46,6 @@ export const itemVariants: Variants = {
     transition: {
       duration: motionTokens.duration.considered,
       ease: [...motionTokens.ease.standard],
-    },
-  },
-};
-
-export const lineVariants: Variants = {
-  hidden: { y: "105%" },
-  visible: {
-    y: "0%",
-    transition: {
-      duration: motionTokens.duration.scene,
-      ease: [...motionTokens.ease.enter],
     },
   },
 };
