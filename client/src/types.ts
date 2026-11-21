@@ -53,3 +53,42 @@ export interface VehiclePage {
   previous: string | null
   results: Vehicle[]
 }
+
+export interface User {
+  id: string
+  email: string
+  username: string
+  phone: string
+  city: string
+  address: string
+  date_joined: string
+}
+
+export interface AuthTokens {
+  access: string
+  refresh: string
+}
+
+export interface AuthSession extends AuthTokens {
+  user: User
+}
+
+export interface LoginPayload {
+  email: string
+  password: string
+}
+
+export interface RegisterPayload {
+  email: string
+  username: string
+  password: string
+}
+
+export interface UpdateProfilePayload {
+  username?: string
+  phone?: string
+  city?: string
+  address?: string
+}
+
+export type FieldErrors = Record<string, string[]>
