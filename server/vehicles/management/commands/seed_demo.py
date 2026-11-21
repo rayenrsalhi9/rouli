@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -5,9 +6,29 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from agencies.models import Agency
+from bookings.models import Reservation
 from vehicles.models import Category, Vehicle
 
 HOURS = "Lun - Dim : 08h00 - 20h00"
+
+DEMO_RESERVATIONS = [
+    ("RL-MNS-DEMO01", "cowboy-4-st", date(2026, 8, 10), 3, "completed"),
+    (
+        "RL-MNS-DEMO02",
+        "trek-verve-plus-3-lowstep",
+        date(2026, 9, 5),
+        2,
+        "completed",
+    ),
+    (
+        "RL-MNS-DEMO03",
+        "segway-ninebot-max-g2",
+        date(2026, 10, 12),
+        1,
+        "completed",
+    ),
+    ("RL-MNS-DEMO04", "michael-blast-soda", date(2026, 10, 25), 2, "cancelled"),
+]
 
 AGENCIES = [
     {
@@ -320,6 +341,25 @@ class Command(BaseCommand):
             if created:
                 demo_user.set_password("Demo-Rouli-2026")
                 demo_user.save(update_fields=["password"])
+
+        if demo_user is not None:
+            for code, vehicle_slug, start_date, days, status in DEMO_RESERVATIONS:
+                vehicle = Vehicle.objects.select_related("agency").get(
+                    slug=vehicle_slug
+                )
+                Reservation.objects.update_or_create(
+                    coupon_code=code,
+                    defaults={
+                        "user": demo_user,
+                        "vehicle": vehicle,
+                        "agency": vehicle.agency,
+                        "start_date": start_date,
+                        "end_date": start_date + timedelta(days=days),
+                        "days": days,
+                        "total_dt": vehicle.price_per_day_dt * days,
+                        "status": status,
+                    },
+                )
 
         self.stdout.write(
             self.style.SUCCESS(
