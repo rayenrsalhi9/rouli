@@ -38,7 +38,7 @@ export const HeroSearch = () => {
   return (
     <section
       id="section-hero-search"
-      className="w-full bg-surface px-4 pb-20 pt-24 text-center sm:px-6 sm:pb-28 sm:pt-32"
+      className="w-full bg-surface px-4 pb-16 pt-20 text-center sm:px-6 sm:pb-28 sm:pt-32"
     >
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -47,7 +47,7 @@ export const HeroSearch = () => {
         className="mx-auto flex max-w-page flex-col items-center"
       >
         <p className="mb-4 text-xs font-semibold text-brand-ink">Mobilité électrique à Monastir</p>
-        <h1 className="max-w-4xl text-balance font-display text-4xl font-semibold leading-tight text-neutral-900 sm:text-5xl md:text-display">
+        <h1 className="max-w-4xl text-balance font-display text-3xl font-semibold leading-tight text-neutral-900 sm:text-5xl md:text-display">
           Monastir à votre rythme, sans bouchons ni galère de parking.
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-neutral-600 sm:text-lg">

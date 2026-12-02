@@ -45,6 +45,7 @@ export const Navbar: React.FC = () => {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
@@ -124,7 +125,10 @@ export const Navbar: React.FC = () => {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setUserMenuOpen(false);
+      if (event.key === "Escape") {
+        setUserMenuOpen(false);
+        userMenuButtonRef.current?.focus();
+      }
     };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -227,9 +231,10 @@ export const Navbar: React.FC = () => {
             {isAuthenticated ? (
               <div ref={userMenuRef} className="relative hidden md:block">
                 <button
+                  ref={userMenuButtonRef}
                   type="button"
                   onClick={() => setUserMenuOpen((open) => !open)}
-                  aria-haspopup="menu"
+                  aria-haspopup="true"
                   aria-expanded={userMenuOpen}
                   aria-controls="user-menu"
                   className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-neutral-300 hover:text-black transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
@@ -244,11 +249,9 @@ export const Navbar: React.FC = () => {
                 {userMenuOpen && (
                   <div
                     id="user-menu"
-                    role="menu"
                     className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-neutral-200 bg-white p-1 shadow-lg"
                   >
                     <Link
-                      role="menuitem"
                       to="/reservations"
                       onClick={() => setUserMenuOpen(false)}
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
@@ -256,7 +259,6 @@ export const Navbar: React.FC = () => {
                       Mes réservations
                     </Link>
                     <Link
-                      role="menuitem"
                       to="/profile"
                       onClick={() => setUserMenuOpen(false)}
                       className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
@@ -265,7 +267,6 @@ export const Navbar: React.FC = () => {
                       Profil
                     </Link>
                     <button
-                      role="menuitem"
                       type="button"
                       onClick={handleLogout}
                       disabled={authBusy}

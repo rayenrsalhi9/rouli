@@ -138,7 +138,7 @@ export const BikesCatalogPage = () => {
           </div>
         </header>
 
-        <form onSubmit={submitSearch} className="mb-8 grid grid-cols-1 gap-3 rounded-3xl border border-neutral-200/70 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6 sm:p-5" aria-label="Filtres du catalogue">
+        <form onSubmit={submitSearch} className="mb-8 grid grid-cols-1 gap-3 rounded-3xl border border-neutral-200/70 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5" aria-label="Filtres du catalogue">
           <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
             Rechercher
             <span className="relative">
@@ -178,7 +178,7 @@ export const BikesCatalogPage = () => {
               {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-6">
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
             <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-brand-on hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ink">
               <Search aria-hidden="true" className="size-4" /> Appliquer la recherche
             </button>
